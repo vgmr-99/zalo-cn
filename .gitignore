@@ -1,0 +1,16 @@
+# 构建产物（正式 exe 通过 GitHub Releases 分发，不入库）
+*.exe
+*.log
+
+# 密钥与凭据绝不入库
+*.keystore
+*.jks
+*.p12
+*.pfx
+
+# 临时文件与缓存
+__pycache__/
+node_modules/
+.idea/
+*.iml
+.DS_Store

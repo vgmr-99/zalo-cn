@@ -1,0 +1,73 @@
+name: Build Zalo一键汉化
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ 'v*' ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: 构建并测试 GUI 安装器
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: 安装 Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.24'
+          cache-dependency-path: pc/gui-installer/go.sum
+
+      - name: 运行测试
+        working-directory: pc/gui-installer
+        run: go test ./...
+
+      - name: 构建单文件 exe
+        working-directory: pc/gui-installer
+        env:
+          ASSET_NAME: Zalo-Hanhua-PC-${{ github.ref_name }}.exe
+        run: |
+          NAME="${ASSET_NAME:-Zalo-Hanhua-PC-dev.exe}"
+          GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath \
+            -ldflags="-s -w -H windowsgui" \
+            -o "$NAME" .
+          sha256sum "$NAME"
+
+      - name: 上传构建产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: Zalo-Hanhua-PC
+          path: pc/gui-installer/Zalo-Hanhua-PC-*.exe
+          retention-days: 30
+
+      - name: 发布 Release（仅 tag）
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: pc/gui-installer/Zalo-Hanhua-PC-${{ github.ref_name }}.exe
+          name: Zalo一键汉化 ${{ github.ref_name }}
+          body: |
+            Windows x64 单文件 GUI 安装器。下载后运行带版本号的 exe 即可。
+
+            - 自动检查并补齐 Python / Node.js / WebView2
+            - 自动探测 Zalo 安装目录（自定义路径可手动指定）
+            - 界面汉化 + 翻译注入 + 26.12.x 完整性校验适配
+            - 勾选开机守护可在 Zalo 更新后自动重打
+            - 一键还原原版
+
+            无代码签名，首次运行如被 SmartScreen 拦截，点「更多信息 → 仍要运行」。
+            仅供个人学习研究。
+          fail_on_unmatched_files: true

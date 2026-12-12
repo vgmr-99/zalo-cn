@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Zalo一键汉化</title>
+<style>
+  :root {
+    --bg: #f2f7f4;
+    --card: #ffffff;
+    --card-border: #dfeae4;
+    --ink: #1d2b25;
+    --ink-2: #4a5d54;
+    --muted: #85968d;
+    --green: #2f9e6e;
+    --green-dark: #247a55;
+    --green-soft: #e6f4ed;
+    --amber: #b8791d;
+    --amber-soft: #fdf3e2;
+    --red: #c0554e;
+    --blue: #3b7ea8;
+    --radius: 14px;
+    --shadow: 0 2px 14px rgba(31, 78, 58, 0.07);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; overflow: hidden; }
+  body {
+    font-family: "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    font-size: 14px;
+    line-height: 1.5;
+    padding: 18px 22px 16px;
+    display: flex;
+    flex-direction: column;
+    min-width: 900px;
+  }
+
+  /* 顶部 */
+  .header { display: flex; align-items: center; gap: 13px; margin-bottom: 14px; flex-shrink: 0; }
+  /* 窗口内 logo 与 exe 图标同款：上白底蓝 Zalo 字，下蓝底白「汉化」 */
+  .logo {
+    width: 44px; height: 44px; border-radius: 12px;
+    overflow: hidden; display: flex; flex-direction: column;
+    box-shadow: 0 4px 12px rgba(0, 104, 217, 0.26);
+    flex-shrink: 0;
+  }
+  .logo-top {
+    flex: 1; background: #fff; color: #0f8ae4;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 800; letter-spacing: -.3px;
+  }
+  .logo-bottom {
+    flex: 1; background: linear-gradient(145deg, #1a8bec, #0068d9);
+    color: #fff; display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 700; letter-spacing: 1px;
+  }
+  .title h1 { font-size: 19px; font-weight: 650; letter-spacing: .2px; }
+  .title p { color: var(--muted); font-size: 12.5px; margin-top: 1px; }
+  .badge {
+    margin-left: auto; font-size: 12px; color: var(--green-dark);
+    background: var(--green-soft); border: 1px solid #c9e6d7;
+    padding: 6px 14px; border-radius: 20px; font-weight: 650;
+    flex-shrink: 0; cursor: pointer; font-family: inherit;
+    display: inline-flex; align-items: center; gap: 7px;
+    transition: background .18s, transform .18s, border-color .18s;
+  }
+  .badge:hover { background: #d8efe2; transform: translateY(-1px); }
+  .badge .about-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); }
+  .badge .ver { font-size: 11px; color: var(--muted); font-weight: 600; }
+  .badge.update { background: var(--amber-soft); border-color: #e8cf9f; color: var(--amber); }
+  .badge.update .about-dot { background: var(--amber); }
+
+  /* 关于弹窗：遮罩 + 居中卡片 */
+  .modal-mask {
+    position: fixed; inset: 0; background: rgba(16, 34, 26, .42);
+    display: none; align-items: center; justify-content: center; z-index: 50;
+    backdrop-filter: blur(2px);
+  }
+  .modal-mask.show { display: flex; }
+  .about-card {
+    width: 620px; max-height: 590px; background: var(--card);
+    border: 1px solid #d4e6dc; border-radius: 18px;
+    box-shadow: 0 22px 64px rgba(15, 46, 32, .26);
+    display: flex; flex-direction: column; overflow: hidden;
+  }
+  .about-head {
+    padding: 18px 22px 15px; display: flex; align-items: center; gap: 13px;
+    border-bottom: 1px solid #edf3ef; background: linear-gradient(180deg, #fbfefc, #fff);
+    flex-shrink: 0;
+  }
+  .about-head .logo { width: 42px; height: 42px; border-radius: 11px; }
+  .about-head h3 { font-size: 17px; font-weight: 680; }
+  .about-head .sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .about-close {
+    margin-left: auto; width: 30px; height: 30px; border-radius: 8px;
+    border: 1px solid var(--card-border); background: #fff; color: var(--ink-2);
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+    transition: .18s; flex-shrink: 0;
+  }
+  .about-close:hover { background: #f3f7f4; color: var(--ink); }
+  .about-close svg { width: 15px; height: 15px; }
+  .about-body { padding: 17px 22px 8px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; overflow-y: auto; }
+  .about-sec h4 {
+    font-size: 13px; font-weight: 680; color: var(--green-dark);
+    margin-bottom: 10px; display: flex; align-items: center; gap: 7px;
+  }
+  .about-sec h4 svg { width: 15px; height: 15px; }
+  .feat { display: flex; gap: 8px; margin-bottom: 9px; font-size: 12px; line-height: 1.5; }
+  .feat .tick { color: var(--green); font-weight: 700; flex-shrink: 0; }
+  .feat b { font-weight: 650; color: var(--ink); }
+  .feat span { color: var(--ink-2); }
+  .steps { counter-reset: st; }
+  .step-item {
+    position: relative; padding-left: 27px; margin-bottom: 11px;
+    font-size: 12px; line-height: 1.55; color: var(--ink-2);
+  }
+  .step-item::before {
+    counter-increment: st; content: counter(st);
+    position: absolute; left: 0; top: 0; width: 19px; height: 19px;
+    border-radius: 6px; background: var(--green-soft); color: var(--green-dark);
+    font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center;
+  }
+  .step-item b { color: var(--ink); font-weight: 650; }
+  .about-foot {
+    margin-top: auto; padding: 13px 22px 16px; background: #f7faf8;
+    border-top: 1px solid #edf3ef; flex-shrink: 0;
+  }
+  .repo-row {
+    display: flex; align-items: center; gap: 8px; font-size: 12px;
+    color: var(--ink-2); margin-bottom: 8px;
+  }
+  .repo-row svg { width: 14px; height: 14px; color: var(--blue); flex-shrink: 0; }
+  .repo-link {
+    color: var(--blue); cursor: pointer; text-decoration: none;
+    border-bottom: 1px dashed #a8c6d8; font-weight: 600;
+  }
+  .repo-link:hover { color: #205b7d; }
+  .about-meta {
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 11.5px; color: var(--muted); padding-top: 9px; border-top: 1px solid #e8efeb;
+  }
+  .about-meta .qq { color: var(--ink-2); font-weight: 600; }
+  .about-meta .qq b { color: var(--green-dark); font-weight: 700; }
+  .new-ver {
+    display: none; margin-bottom: 9px; padding: 7px 11px; border-radius: 8px;
+    background: var(--amber-soft); border: 1px solid #f0dcb8; color: #8a5f14;
+    font-size: 12px; align-items: center; gap: 8px;
+  }
+  .new-ver.show { display: flex; }
+  .new-ver .go {
+    margin-left: auto; color: #8a5f14; font-weight: 700; cursor: pointer;
+    border-bottom: 1px solid #c79a4c;
+  }
+  .notice {
+    background: var(--amber-soft); border: 1px solid #f0dcb8; color: #8a5f14;
+    border-radius: 9px; padding: 8px 12px; font-size: 12px; margin-bottom: 12px;
+    display: none; flex-shrink: 0; line-height: 1.55;
+  }
+  .notice.show { display: block; }
+
+  .main { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 15px 18px;
+    flex-shrink: 0;
+  }
+  .card h2 {
+    font-size: 14px; font-weight: 650; margin-bottom: 12px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .card h2 .num {
+    width: 21px; height: 21px; border-radius: 6px;
+    background: var(--green-soft); color: var(--green-dark);
+    font-size: 12px; display: inline-flex; align-items: center; justify-content: center;
+    font-weight: 700; flex-shrink: 0;
+  }
+  .head-actions { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+
+  /* 环境四格 */
+  .env-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+  .env-item {
+    border: 1px solid #e6ede9; border-radius: 10px;
+    padding: 11px 11px; display: flex; align-items: center; gap: 8px;
+    background: #fbfdfc; transition: background .2s, border-color .2s, box-shadow .2s;
+    min-width: 0;
+  }
+  .env-item.ok { background: var(--green-soft); border-color: #c9e6d7; }
+  .env-item.missing { background: var(--amber-soft); border-color: #f0dcb8; }
+  .env-item.installing { background: #eef4f8; border-color: #cfe0ec; }
+  .env-icon { width: 20px; height: 20px; flex-shrink: 0; color: var(--ink-2); }
+  .env-item.missing .env-icon { color: var(--amber); }
+  .env-meta { flex: 1; min-width: 0; }
+  .env-name { font-weight: 600; font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .env-desc { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .env-act {
+    font-size: 11px; color: var(--green-dark); background: #fff;
+    border: 1px solid #b8dcc8; border-radius: 6px; padding: 4px 8px;
+    cursor: pointer; white-space: nowrap; font-weight: 600; flex-shrink: 0;
+    transition: .18s;
+  }
+  .env-item.missing .env-act { color: var(--amber); border-color: #e8cf9f; }
+  .env-act:hover:not(:disabled) { background: var(--green-soft); transform: translateY(-1px); }
+  .env-act:disabled { cursor: default; opacity: .6; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+  .dot.ok { background: var(--green); }
+  .dot.missing { background: var(--amber); }
+  .dot.installing { background: var(--blue); }
+
+  /* 补齐按钮 */
+  .fix-btn {
+    font-size: 12px; font-weight: 650; border-radius: 8px; padding: 6px 13px;
+    cursor: pointer; border: 1px solid #e8cf9f; background: var(--amber-soft);
+    color: var(--amber); transition: .18s; white-space: nowrap;
+  }
+  .fix-btn:hover:not(:disabled) { background: #f9e7c7; transform: translateY(-1px); }
+  .fix-btn.ready { background: var(--green-soft); border-color: #c9e6d7; color: var(--green-dark); }
+  .fix-btn:disabled { cursor: default; opacity: .75; transform: none; }
+  .icon-btn {
+    width: 29px; height: 29px; border-radius: 8px; border: 1px solid var(--card-border);
+    background: #fff; color: var(--ink-2); cursor: pointer; display: flex;
+    align-items: center; justify-content: center; transition: .18s;
+  }
+  .icon-btn:hover:not(:disabled) { background: var(--green-soft); color: var(--green-dark); }
+  .icon-btn svg { width: 15px; height: 15px; }
+  .icon-btn:disabled { opacity: .5; cursor: default; }
+
+  /* 安装区 */
+  .action-row { display: flex; align-items: center; gap: 13px; }
+  .primary {
+    background: linear-gradient(145deg, #35a674, #247a55);
+    color: #fff; border: none; border-radius: 10px;
+    padding: 11px 24px; font-size: 14px; font-weight: 650;
+    cursor: pointer; box-shadow: 0 3px 10px rgba(47,158,110,.25);
+    display: flex; align-items: center; gap: 8px; transition: .18s;
+    white-space: nowrap; flex-shrink: 0;
+  }
+  .primary.need-env { background: linear-gradient(145deg, #d79a3d, #b8791d); box-shadow: 0 3px 10px rgba(184,121,29,.25); }
+  .primary:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 5px 14px rgba(47,158,110,.32); }
+  .primary:disabled { opacity: .5; cursor: not-allowed; box-shadow: none; transform: none; }
+  .primary svg { width: 16px; height: 16px; }
+  .hint { color: var(--muted); font-size: 12px; }
+  .hint.warn { color: var(--amber); }
+  .daemon {
+    margin-left: auto; display: flex; align-items: center; gap: 7px;
+    font-size: 12.5px; color: var(--ink-2); cursor: pointer; user-select: none;
+    white-space: nowrap;
+  }
+  .daemon input { width: 15px; height: 15px; accent-color: var(--green); cursor: pointer; }
+
+  .progress-wrap { margin-top: 11px; }
+  .progress-head { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 7px; }
+  .progress-head .step { color: var(--ink-2); font-weight: 600; }
+  .progress-head .pct { color: var(--green-dark); font-weight: 700; }
+  .track { height: 7px; background: #e8efeb; border-radius: 6px; overflow: hidden; }
+  .fill {
+    height: 100%; width: 0%; border-radius: 6px;
+    background: linear-gradient(90deg, #4cbb8a, #247a55);
+    transition: width .35s ease;
+  }
+
+  /* 日志区：flex 占满剩余高度，滚动只在框内 */
+  .log-card { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .log-card h2 { margin-bottom: 10px; }
+  .log-box {
+    background: #1b2621; border-radius: 10px; padding: 11px 14px;
+    flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden;
+    font-family: "Cascadia Mono", Consolas, "Courier New", monospace;
+    font-size: 12px; line-height: 1.6; color: #c9d6cf;
+  }
+  .log-box .line { white-space: pre-wrap; word-break: break-word; }
+  .log-box .t-info { color: #a9c4b6; }
+  .log-box .t-ok { color: #6ddba4; }
+  .log-box .t-warn { color: #e8c274; }
+  .log-box .t-err { color: #ef8b83; }
+  .log-box .t-step { color: #7ec8f0; font-weight: 600; }
+  .log-box::-webkit-scrollbar { width: 8px; }
+  .log-box::-webkit-scrollbar-thumb { background: #3a4a42; border-radius: 4px; }
+  .footer { display: flex; align-items: center; justify-content: space-between; margin-top: 9px; flex-shrink: 0; }
+  .status-mini { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 7px; }
+  .ghost {
+    background: #fff; border: 1px solid var(--card-border); border-radius: 8px;
+    padding: 6px 13px; font-size: 12px; color: var(--ink-2); cursor: pointer;
+  }
+  .ghost:hover { background: var(--green-soft); }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo">
+    <div class="logo-top">Zalo</div>
+    <div class="logo-bottom">汉化</div>
+  </div>
+  <div class="title">
+    <h1>Zalo一键汉化</h1>
+    <p>界面汉化 + 消息实时翻译，自动配置环境，全程无需手动操作</p>
+  </div>
+  <button class="badge" id="btnAbout" title="查看软件介绍与作者信息">
+    <span class="about-dot"></span>关于<span class="ver" id="versionBadge">v1.0.0</span>
+  </button>
+</div>
+
+<div class="notice" id="preflightNotice"></div>
+
+<div class="main">
+
+  <div class="card">
+    <h2>
+      <span class="num">1</span>运行环境
+      <span class="head-actions">
+        <button class="icon-btn" id="btnRecheck" title="重新检测环境">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/>
+          </svg>
+        </button>
+        <button class="ghost" id="btnPickPath" title="Zalo 装在自定义目录时手动指定">指定路径</button>
+        <button class="fix-btn" id="btnFixAll">检测中…</button>
+      </span>
+    </h2>
+    <div class="env-grid" id="envGrid"></div>
+  </div>
+
+  <div class="card">
+    <h2>
+      <span class="num">2</span>一键安装
+      <span class="head-actions">
+        <button class="ghost" id="btnRollback" title="恢复到安装前的原版 Zalo">还原原版</button>
+      </span>
+    </h2>
+    <div class="action-row">
+      <button class="primary" id="btnInstall">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 3v12m0 0l-4-4m4 4l4-4"/><path d="M4 17v3h16v-3"/>
+        </svg>
+        <span id="btnLabel">一键安装汉化</span>
+      </button>
+      <span class="hint" id="actionHint">环境就绪后点击，全程自动完成</span>
+      <label class="daemon"><input type="checkbox" id="chkDaemon" checked> 安装开机守护（Zalo 更新后自动重打）</label>
+    </div>
+    <div class="progress-wrap">
+      <div class="progress-head">
+        <span class="step" id="stepText">等待开始</span>
+        <span class="pct" id="pctText">0%</span>
+      </div>
+      <div class="track"><div class="fill" id="progressFill"></div></div>
+    </div>
+  </div>
+
+  <div class="card log-card">
+    <h2><span class="num">3</span>安装日志</h2>
+    <div class="log-box" id="logBox">
+      <div class="line t-info">程序已就绪，正在检测运行环境…</div>
+    </div>
+    <div class="footer">
+      <span class="status-mini"><span class="dot ok" style="display:inline-block"></span><span id="statusText">检测中</span></span>
+      <button class="ghost" id="btnCopy">复制日志</button>
+    </div>
+  </div>
+
+</div>
+
+<!-- 关于弹窗 -->
+<div class="modal-mask" id="aboutMask">
+  <div class="about-card" role="dialog" aria-modal="true" aria-label="关于 Zalo一键汉化">
+    <div class="about-head">
+      <div class="logo">
+        <div class="logo-top">Zalo</div>
+        <div class="logo-bottom">汉化</div>
+      </div>
+      <div>
+        <h3>Zalo一键汉化</h3>
+        <div class="sub">Windows PC 端 · 单文件可视化安装器</div>
+      </div>
+      <button class="about-close" id="btnAboutClose" title="关闭">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+
+    <div class="about-body">
+      <div class="about-sec">
+        <h4>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          软件功能
+        </h4>
+        <div class="feat"><span class="tick">·</span><div><b>单文件安装</b><span>：内嵌界面、词库与脚本，双击即用</span></div></div>
+        <div class="feat"><span class="tick">·</span><div><b>环境自动补齐</b><span>：Python / Node.js / WebView2 缺什么装什么</span></div></div>
+        <div class="feat"><span class="tick">·</span><div><b>界面汉化</b><span>：越南语界面整体换为简体中文，可切中英</span></div></div>
+        <div class="feat"><span class="tick">·</span><div><b>消息实时翻译</b><span>：收到外语自动译中文，「译」按钮中文译越南语</span></div></div>
+        <div class="feat"><span class="tick">·</span><div><b>开机守护</b><span>：Zalo 更新后自动重打汉化与翻译</span></div></div>
+        <div class="feat"><span class="tick">·</span><div><b>一键还原</b><span>：随时恢复原版 Zalo，移除守护</span></div></div>
+      </div>
+
+      <div class="about-sec">
+        <h4>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+          使用说明
+        </h4>
+        <div class="steps">
+          <div class="step-item"><b>下载运行</b>：从 Releases 下载 exe，双击打开；SmartScreen 拦截时点「更多信息 → 仍要运行」。</div>
+          <div class="step-item"><b>补齐环境</b>：黄色卡片点「安装」，或点「一键补齐运行环境」；Zalo 装在自定义目录用「指定路径」。</div>
+          <div class="step-item"><b>一键汉化</b>：四格全绿后点「一键安装汉化」，等进度条走完，Zalo 自动重启。</div>
+          <div class="step-item"><b>验证与还原</b>：界面变中文即成功；出问题点「还原原版」恢复。完整步骤见仓库 INSTALL.md。</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="about-foot">
+      <div class="new-ver" id="aboutNewVer">
+        <span id="aboutNewText">发现新版本</span>
+        <span class="go" id="aboutNewGo">查看</span>
+      </div>
+      <div class="repo-row">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></svg>
+        作者仓库：<a class="repo-link" id="repoLink">github.com/vgmr-99/Zalo-cn-pc</a>
+      </div>
+      <div class="about-meta">
+        <span class="qq">交流QQ群：<b>60035779</b></span>
+        <span>软件仅供个人研究 · <span id="aboutVersion">v1.0.0</span></span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var envs = [];
+  var running = false;      // 汉化安装进行中
+  var envBusy = false;      // 环境补齐进行中
+  var busy = false;         // 总体锁
+  var rollbacking = false;
+  var updateURL = '';
+
+  function icon(name) {
+    var p = {
+      python: '<path d="M12 3c-4 0-5 1.6-5 4v2h5v1H5.5C3.6 10 3 11.2 3 13.5S3.8 17 6 17h2v-3c0-2.4 1.9-4 4.4-4H17c2 0 3-1 3-3V7c0-2.4-1.6-4-4-4h-4z"/><circle cx="15" cy="6" r=".9" fill="currentColor" stroke="none"/>',
+      node: '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M9 15c-1.2 0-2-.7-2-1.8 0-.9.7-1.5 1.8-1.5h.6v-.7c0-.8.5-1.3 1.3-1.3H14"/>',
+      webview: '<rect x="3" y="4" width="18" height="14" rx="2"/><path d="M3 9h18M8 21h8"/>',
+      zalo: '<path d="M4 5.5h16v11H9l-4.2 3.2v-3.2H4z"/>'
+    }[name] || '';
+    return '<svg class="env-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' + p + '</svg>';
+  }
+
+  function missingCount() {
+    var n = 0;
+    envs.forEach(function (e) { if (e.state !== 'ok') n++; });
+    return n;
+  }
+  function fixableMissing() {
+    return envs.filter(function (e) { return e.state !== 'ok' && e.key !== 'zalo'; });
+  }
+
+  // 主按钮与补齐按钮的状态联动：缺环境时主按钮直接变成「先补齐运行环境」
+  function syncActions() {
+    var n = missingCount();
+    var fix = document.getElementById('btnFixAll');
+    var btn = document.getElementById('btnInstall');
+    var hint = document.getElementById('actionHint');
+    var label = document.getElementById('btnLabel');
+    var recheck = document.getElementById('btnRecheck');
+    var zaloMissing = envs.some(function (e) { return e.key === 'zalo' && e.state !== 'ok'; });
+
+    if (envBusy) {
+      fix.textContent = '正在补齐…';
+      fix.disabled = true;
+      fix.className = 'fix-btn';
+    } else if (n === 0) {
+      fix.textContent = '环境已就绪';
+      fix.disabled = true;
+      fix.className = 'fix-btn ready';
+    } else if (zaloMissing && fixableMissing().length === 0) {
+      fix.textContent = '请先安装 Zalo PC';
+      fix.disabled = true;
+      fix.className = 'fix-btn';
+    } else {
+      fix.textContent = '一键补齐运行环境（' + fixableMissing().length + '）';
+      fix.disabled = false;
+      fix.className = 'fix-btn';
+    }
+
+    recheck.disabled = envBusy || running;
+    btn.disabled = busy;
+    if (busy) return;
+
+    if (n > 0) {
+      btn.classList.add('need-env');
+      label.textContent = '先补齐运行环境';
+      hint.textContent = zaloMissing
+        ? '缺少运行依赖，Zalo PC 需自行下载安装'
+        : '检测到 ' + n + ' 项缺失，点击可自动下载安装';
+      hint.className = 'hint warn';
+    } else {
+      btn.classList.remove('need-env');
+      label.textContent = '一键安装汉化';
+      hint.textContent = '环境就绪后点击，全程自动完成';
+      hint.className = 'hint';
+    }
+  }
+
+  function renderEnvs() {
+    var html = '';
+    envs.forEach(function (e, i) {
+      var act = '';
+      if (e.state === 'missing') {
+        act = e.key === 'zalo'
+          ? '<button class="env-act" data-i="' + i + '" data-zalo="1">去下载</button>'
+          : '<button class="env-act" data-i="' + i + '">安装</button>';
+      } else if (e.state === 'installing') {
+        act = '<button class="env-act" disabled>安装中</button>';
+      }
+      var desc = e.detail || (e.state === 'ok' ? '已就绪' : e.state === 'missing' ? '未检测到' : '正在安装…');
+      html += '<div class="env-item ' + e.state + '">' +
+        '<span class="dot ' + e.state + '"></span>' + icon(e.key) +
+        '<div class="env-meta"><div class="env-name">' + e.name + '</div><div class="env-desc" title="' + desc + '">' + desc + '</div></div>' +
+        act + '</div>';
+    });
+    document.getElementById('envGrid').innerHTML = html;
+    Array.prototype.forEach.call(document.querySelectorAll('.env-act[data-i]'), function (b) {
+      b.onclick = function () {
+        if (busy) return;
+        var e = envs[parseInt(b.getAttribute('data-i'), 10)];
+        if (b.getAttribute('data-zalo') === '1') {
+          window.openZaloPage();
+          return;
+        }
+        setEnvBusy(true);
+        window.installEnv(e.key);
+      };
+    });
+    syncActions();
+  }
+
+  function setEnvBusy(v) {
+    envBusy = v;
+    busy = v || running;
+    syncActions();
+  }
+  function setBusy(v) {
+    running = v;
+    busy = v || envBusy;
+    document.getElementById('btnInstall').disabled = busy;
+    document.getElementById('chkDaemon').disabled = busy;
+    if (v) {
+      document.getElementById('btnLabel').textContent = '安装中…';
+      document.getElementById('btnInstall').classList.remove('need-env');
+    }
+    syncActions();
+  }
+
+  function log(text, type) {
+    var box = document.getElementById('logBox');
+    var line = document.createElement('div');
+    line.className = 'line t-' + (type || 'info');
+    line.textContent = text;
+    box.appendChild(line);
+    box.scrollTop = box.scrollHeight;
+  }
+  window.uiLog = function (text, type) { log(text, type); };
+
+  window.uiEnvList = function (json) {
+    envs = JSON.parse(json);
+    renderEnvs();
+    if (!envBusy && !running) {
+      var n = missingCount();
+      window.uiStatus(n === 0 ? '环境就绪，可以开始安装' : '缺少 ' + n + ' 项运行环境');
+    }
+  };
+  window.uiEnvUpdate = function (key, state, detail) {
+    for (var i = 0; i < envs.length; i++) {
+      if (envs[i].key === key) { envs[i].state = state; envs[i].detail = detail; break; }
+    }
+    renderEnvs();
+  };
+  window.uiEnvFinished = function (json) {
+    setEnvBusy(false);
+    envs = JSON.parse(json);
+    renderEnvs();
+    var n = missingCount();
+    window.uiStatus(n === 0 ? '环境已全部就绪' : '仍有 ' + n + ' 项未就绪');
+    log(n === 0 ? '运行环境已全部就绪，可以点「一键安装汉化」了。' : '部分环境仍需处理，请看上方卡片。', n === 0 ? 'ok' : 'warn');
+  };
+  window.uiProgress = function (pct, step) {
+    document.getElementById('progressFill').style.width = pct + '%';
+    document.getElementById('pctText').textContent = pct + '%';
+    document.getElementById('stepText').textContent = step || '';
+  };
+  window.uiStatus = function (text) { document.getElementById('statusText').textContent = text; };
+  window.uiDone = function (ok) {
+    setBusy(false);
+    document.getElementById('btnInstall').disabled = false;
+    document.getElementById('btnLabel').textContent = '重新安装';
+    document.getElementById('chkDaemon').disabled = false;
+    window.uiStatus(ok ? '安装完成' : '安装失败');
+    syncActions();
+  };
+  window.uiBusy = function (v) { setBusy(v); };
+  window.uiRollbackStart = function () {
+    rollbacking = true;
+    busy = true;
+    document.getElementById('btnRollback').disabled = true;
+    document.getElementById('btnInstall').disabled = true;
+    document.getElementById('btnFixAll').disabled = true;
+    log('开始还原原版…', 'step');
+  };
+  window.uiRollbackDone = function () {
+    rollbacking = false;
+    busy = envBusy || running;
+    document.getElementById('btnRollback').disabled = false;
+    syncActions();
+  };
+
+  document.getElementById('btnFixAll').onclick = function () {
+    if (busy) return;
+    var list = fixableMissing();
+    if (!list.length) return;
+    setEnvBusy(true);
+    log('开始补齐运行环境，共 ' + list.length + ' 项…', 'step');
+    window.installEnvAll();
+  };
+
+  document.getElementById('btnRecheck').onclick = function () {
+    if (busy) return;
+    log('重新检测运行环境…', 'info');
+    Promise.resolve(window.recheckEnv()).then(function (json) {
+      window.uiEnvList(json);
+      log('环境检测完成', 'ok');
+    }).catch(function (e) { log('检测失败：' + e, 'err'); });
+  };
+
+  document.getElementById('btnInstall').onclick = function () {
+    if (busy) return;
+    if (missingCount() > 0) {
+      // 缺环境时主按钮就是补齐入口，不让用户到处找
+      document.getElementById('btnFixAll').click();
+      return;
+    }
+    setBusy(true);
+    window.uiProgress(0, '准备中');
+    log('开始安装流程…', 'step');
+    window.startInstall(document.getElementById('chkDaemon').checked);
+  };
+
+  document.getElementById('btnPickPath').onclick = function () {
+    if (busy) return;
+    log('请选择 Zalo 安装目录…', 'info');
+    Promise.resolve(window.pickZaloPath()).then(function (r) {
+      if (!r) { log('已取消选择', 'info'); return; }
+      if (r.charAt(0) === '{') {
+        envs = JSON.parse(r);
+        renderEnvs();
+        log('已保存 Zalo 安装路径：' + (envs.filter(function(e){return e.key==='zalo';})[0] || {}).detail, 'ok');
+      } else {
+        log(r, 'err');
+      }
+    }).catch(function (e) { log('选择路径失败：' + e, 'err'); });
+  };
+
+  document.getElementById('btnRollback').onclick = function () {
+    if (busy) return;
+    if (!window.confirm('确定还原到安装前的原版 Zalo 吗？\n会恢复 app.asar、Zalo.exe 和 update_meta.json 的备份，并移除开机守护。\n还原后需手动重启 Zalo。')) return;
+    window.rollback();
+  };
+
+  // 关于弹窗：点徽章打开，点关闭/遮罩/Esc 关闭
+  var aboutMask = document.getElementById('aboutMask');
+  function openAbout() { aboutMask.className = 'modal-mask show'; }
+  function closeAbout() { aboutMask.className = 'modal-mask'; }
+  document.getElementById('btnAbout').onclick = openAbout;
+  document.getElementById('btnAboutClose').onclick = closeAbout;
+  aboutMask.onclick = function (e) { if (e.target === aboutMask) closeAbout(); };
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeAbout(); });
+  document.getElementById('repoLink').onclick = function () { window.openURL('https://github.com/vgmr-99/Zalo-cn-pc'); };
+  document.getElementById('aboutNewGo').onclick = function () { if (updateURL) window.openURL(updateURL); };
+
+  document.getElementById('btnCopy').onclick = function () {
+    var box = document.getElementById('logBox');
+    var t = Array.prototype.map.call(box.children, function (c) { return c.textContent; }).join('\n');
+    window.copyLog(t);
+  };
+
+  // WebView2 的 Go 绑定在首次导航后才注入，轮询等待绑定出现
+  var tries = 0;
+  var timer = setInterval(function () {
+    tries++;
+    if (typeof window.checkEnv === 'function') {
+      clearInterval(timer);
+      Promise.resolve(window.appVersion()).then(function (v) {
+        document.getElementById('versionBadge').textContent = 'v' + v;
+        document.getElementById('aboutVersion').textContent = 'v' + v;
+      }).catch(function () {});
+      Promise.resolve(window.checkEnv()).then(function (json) {
+        window.uiEnvList(json);
+        log('环境检测完成', 'ok');
+        return window.preflight();
+      }).then(function (warnJson) {
+        var warns = JSON.parse(warnJson || '[]') || [];
+        if (warns.length) {
+          var n = document.getElementById('preflightNotice');
+          n.innerHTML = '<strong>安装前提醒</strong><br>· ' + warns.join('<br>· ');
+          n.className = 'notice show';
+          warns.forEach(function (w) { log('提醒：' + w, 'warn'); });
+        }
+      }).catch(function (e) { log('环境检测调用失败：' + e, 'err'); });
+      // 版本自检：失败静默，不影响安装
+      Promise.resolve(window.checkUpdate()).then(function (u) {
+        try {
+          var info = JSON.parse(u || '{}');
+          if (info.new) {
+            updateURL = info.url || '';
+            var b = document.getElementById('btnAbout');
+            b.className = 'badge update';
+            b.title = '发现新版本，点击查看';
+            document.getElementById('aboutNewText').textContent = '发现新版本 v' + info.latest;
+            document.getElementById('aboutNewVer').className = 'new-ver show';
+            log('发现新版本 v' + info.latest + '，点右上角「关于」查看', 'warn');
+          }
+        } catch (e) {}
+      }).catch(function () {});
+    } else if (tries > 60) {
+      clearInterval(timer);
+      log('环境检测绑定未就绪，请重启本程序', 'err');
+    }
+  }, 100);
+})();
+</script>
+</body>
+</html>
